@@ -1,0 +1,10 @@
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-12);
+}
+
+.row {
+  height: 44px;
+  border-radius: var(--radius-lg);
+}

@@ -1,0 +1,184 @@
+// Клиент API subscriber-insights. Токены лежат в sessionStorage: закрыли вкладку — сессия закончилась.
+// На 401 по защищённому запросу один раз обновляем токен и повторяем запрос; не вышло — выходим.
+
+const BASE = '/api/v1'
+const STORAGE_KEY = 'si.session'
+
+export type Session = { accessToken: string; refreshToken: string; login: string }
+
+type TokenResponse = { access_token: string; refresh_token: string; token_type: string }
+
+/** Ошибка ответа API. status 0 — сервер не ответил (сеть, прокси, API не запущен). */
+export class ApiError extends Error {
+  readonly status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+let session: Session | null = readSession()
+const listeners = new Set<(s: Session | null) => void>()
+
+function readSession(): Session | null {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY)
+    return raw ? (JSON.parse(raw) as Session) : null
+  } catch {
+    return null
+  }
+}
+
+function setSession(next: Session | null) {
+  session = next
+  if (next) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+  else sessionStorage.removeItem(STORAGE_KEY)
+  listeners.forEach((fn) => fn(next))
+}
+
+export const getSession = () => session
+
+export function onSessionChange(fn: (s: Session | null) => void) {
+  listeners.add(fn)
+  return () => {
+    listeners.delete(fn)
+  }
+}
+
+export const signOut = () => setSession(null)
+
+async function send(path: string, init: RequestInit, token?: string): Promise<Response> {
+  const headers = new Headers(init.headers)
+  if (init.body) headers.set('Content-Type', 'application/json')
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+  try {
+    return await fetch(BASE + path, { ...init, headers })
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') throw err
+    throw new ApiError(0, 'network')
+  }
+}
+
+async function parse<T>(res: Response): Promise<T> {
+  if (res.ok) return (res.status === 204 ? undefined : await res.json()) as T
+  let message = res.statusText
+  try {
+    const body = (await res.json()) as { error?: string }
+    if (body.error) message = body.error
+  } catch {
+    // тело не JSON — оставляем statusText
+  }
+  throw new ApiError(res.status, message)
+}
+
+export async function signIn(login: string, password: string): Promise<void> {
+  const res = await send('/auth/signin', { method: 'POST', body: JSON.stringify({ login, password }) })
+  const t = await parse<TokenResponse>(res)
+  setSession({ accessToken: t.access_token, refreshToken: t.refresh_token, login })
+}
+
+// Несколько вкладок консоли могут получить 401 одновременно — обновляем токен одним запросом.
+let refreshing: Promise<boolean> | null = null
+
+function refresh(): Promise<boolean> {
+  const current = session
+  if (!current) return Promise.resolve(false)
+  refreshing ??= (async () => {
+    try {
+      const res = await send('/auth/refresh', {
+        method: 'POST',
+        body: JSON.stringify({ refresh_token: current.refreshToken }),
+      })
+      const t = await parse<TokenResponse>(res)
+      setSession({ ...current, accessToken: t.access_token, refreshToken: t.refresh_token })
+      return true
+    } catch (err) {
+      // 503 от сервиса авторизации — не повод выкидывать пользователя; 401 — повод.
+      if (err instanceof ApiError && err.status === 401) return false
+      throw err
+    } finally {
+      refreshing = null
+    }
+  })()
+  return refreshing
+}
+
+async function authed<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const first = session
+  if (!first) throw new ApiError(401, 'unauthorized')
+  let res = await send(path, init, first.accessToken)
+  if (res.status === 401) {
+    const ok = await refresh()
+    if (!ok || !session) {
+      setSession(null)
+      throw new ApiError(401, 'unauthorized')
+    }
+    res = await send(path, init, session.accessToken)
+    if (res.status === 401) setSession(null)
+  }
+  return parse<T>(res)
+}
+
+// ---- Ответы API (internal/dto/subscriber в бэкенде) ----
+
+export type KYC = {
+  msisdn: string
+  lang_id: number
+  first_name: string
+  last_name: string
+  middle_name: string
+  address: string
+  birth_date: string
+  passport: string
+  gender: string
+}
+
+export type SIMs = {
+  msisdn: string
+  sim_count: number
+  last_seen_at: string
+  latitude?: number
+  longitude?: number
+  sims: { slot: number; operator: string; operator_raw: string; number?: string }[]
+}
+
+export type Contacts = {
+  msisdn: string
+  period: { type: string; from: string; to: string }
+  total: number
+  contacts: {
+    rank: number
+    msisdn?: string
+    score: number
+    calls: number
+    calls_out: number
+    calls_in: number
+    duration_seconds: number
+    active_days: number
+    score_details: { count: number; reciprocity: number; regularity: number }
+  }[]
+}
+
+export type Places = {
+  msisdn: string
+  source: string
+  radius_meters: number
+  places: { latitude: number; longitude: number; last_seen_at: string; first_seen_at: string; reports: number }[]
+}
+
+export type IdentifyInput = { first_name: string; last_name: string; middle_name?: string }
+export type IdentifyResult = { msisdn: string; match: boolean }
+
+const sub = (msisdn: string) => `/subscribers/${encodeURIComponent(msisdn)}`
+
+export const api = {
+  kyc: (msisdn: string, signal?: AbortSignal) => authed<KYC>(`${sub(msisdn)}/kyc`, { signal }),
+  sims: (msisdn: string, signal?: AbortSignal) => authed<SIMs>(`${sub(msisdn)}/sims`, { signal }),
+  contacts: (msisdn: string, limit: number, signal?: AbortSignal) =>
+    authed<Contacts>(`${sub(msisdn)}/contacts?limit=${limit}`, { signal }),
+  location: (msisdn: string, limit: number, signal?: AbortSignal) =>
+    authed<Places>(`${sub(msisdn)}/location?limit=${limit}`, { signal }),
+  identify: (msisdn: string, input: IdentifyInput) =>
+    authed<IdentifyResult>(`${sub(msisdn)}/identify`, { method: 'POST', body: JSON.stringify(input) }),
+}

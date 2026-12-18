@@ -1,0 +1,107 @@
+/* Раскладка по образцу экрана CRM из Tcell DS: только токены (--bg-*, --fg-*, --gap-*, --radius-*) и --tc-*. */
+.shell {
+  min-height: 100vh;
+  background: var(--tc-muted);
+}
+
+:global([data-theme="dark"]) .shell {
+  background: var(--tc-background);
+}
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-16);
+  padding: var(--gap-12) var(--gap-24);
+  background: var(--tc-surface);
+}
+
+.brand,
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-12);
+}
+
+.brandMark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-brand-1);
+  color: var(--fg-neutral-static-inverted);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-20);
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--gap-32) var(--gap-24) var(--gap-48);
+}
+
+.heading h1,
+.heading p,
+.resultHead h2 {
+  margin: 0;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-4);
+}
+
+.search {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap-12);
+  padding: 0 var(--gap-24);
+}
+
+.search .searchField {
+  flex: 1;
+  max-width: 420px;
+}
+
+/* Кнопка на уровне поля: высота подписи над полем. */
+.searchButton {
+  margin-top: calc(var(--gap-24) + var(--gap-2));
+}
+
+.resultCard {
+  gap: var(--gap-16);
+}
+
+.resultHead {
+  padding: 0 var(--gap-24);
+}
+
+.resultCard [data-slot="tabs-list"] {
+  margin: 0 var(--gap-24);
+}
+
+.tabBody {
+  padding: var(--gap-20) var(--gap-24) 0;
+}
+
+@media (max-width: 640px) {
+  .search {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search .searchField {
+    max-width: none;
+  }
+
+  .searchButton {
+    margin-top: 0;
+  }
+}

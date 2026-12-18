@@ -1,0 +1,32 @@
+.page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--gap-24);
+  box-sizing: border-box;
+  background: var(--tc-muted);
+}
+
+:global([data-theme="dark"]) .page {
+  background: var(--tc-background);
+}
+
+.card {
+  width: 100%;
+  max-width: 420px;
+}
+
+.title {
+  margin: 0;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-16);
+}
+
+/* В DS у .field max-width: 360px; в форме входа поле на всю ширину карточки, как и кнопка. */
+.form [data-slot="field"] {
+  max-width: none;
+}

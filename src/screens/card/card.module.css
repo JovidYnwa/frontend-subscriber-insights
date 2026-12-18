@@ -1,0 +1,262 @@
+/* Карточка абонента. Только токены Tcell DS: фон страницы → карточки → вложенные блоки (neutral-1 → 2 → 3). */
+.shell {
+  min-height: 100vh;
+  background: var(--tc-muted);
+}
+
+:global([data-theme="dark"]) .shell {
+  background: var(--tc-background);
+}
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--gap-24);
+  padding: var(--gap-12) var(--gap-24);
+  background: var(--tc-surface);
+}
+
+.brand,
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-12);
+  flex: none;
+}
+
+.topActions {
+  margin-left: auto;
+}
+
+.brandMark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-brand-1);
+  color: var(--fg-neutral-static-inverted);
+}
+
+.search {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap-8);
+  flex: 1;
+  max-width: 480px;
+}
+
+.search .searchField {
+  flex: 1;
+  max-width: none;
+}
+
+.main {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: var(--gap-24) var(--gap-24) var(--gap-48);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-8);
+  padding: var(--gap-48) 0;
+}
+
+.intro h1,
+.intro p {
+  margin: 0;
+}
+
+.dossier {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-20);
+}
+
+/* ---- Шапка досье ---- */
+.hero {
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+  border-left: 4px solid var(--bg-brand-1);
+}
+
+.heroBody {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-24);
+  padding: var(--gap-24);
+}
+
+.avatar {
+  flex: none;
+}
+
+.heroText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-6);
+  min-width: 0;
+  flex: 1;
+}
+
+.name {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.nameSkeleton {
+  width: min(420px, 100%);
+  height: 32px;
+  border-radius: var(--radius-md);
+}
+
+.heroMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--gap-20);
+  row-gap: var(--gap-4);
+}
+
+.stamp {
+  flex: none;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  margin: 0;
+  padding: var(--gap-8) var(--gap-12);
+  border-radius: var(--radius-md);
+  background: var(--tc-fill);
+  text-align: right;
+}
+
+.stamp dt,
+.stamp dd {
+  margin: 0;
+}
+
+/* ---- Сетка разделов ---- */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--gap-20);
+  align-items: start;
+}
+
+.colNarrow,
+.colWide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-20);
+}
+
+.sectionTitle {
+  margin: 0;
+}
+
+.factsTwo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ---- Списки: SIM-слоты и места ---- */
+.list,
+.places {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listItem,
+.place {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-12);
+  padding: var(--gap-8) var(--gap-12);
+  border-radius: var(--radius-lg);
+  background: var(--tc-fill);
+}
+
+.place {
+  width: 100%;
+  border: 1px solid transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.place:hover {
+  border-color: var(--stroke-neutral-2);
+}
+
+.place[aria-pressed="true"] {
+  border-color: var(--stroke-brand-1);
+}
+
+.place:focus-visible {
+  outline: 2px solid var(--stroke-brand-1);
+  outline-offset: 2px;
+}
+
+.slot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--bg-neutral-4);
+}
+
+.place[aria-pressed="true"] .slot {
+  background: var(--bg-brand-1);
+  color: var(--fg-neutral-static-inverted);
+}
+
+.listText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .top {
+    flex-wrap: wrap;
+  }
+
+  .search {
+    order: 3;
+    max-width: none;
+    flex-basis: 100%;
+  }
+
+  .heroBody {
+    flex-wrap: wrap;
+  }
+
+  .stamp {
+    text-align: left;
+  }
+
+  .factsTwo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

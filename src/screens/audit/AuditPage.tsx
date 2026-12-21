@@ -5,9 +5,10 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Field, FieldClear, FieldControl, FieldHelp, FieldLabel, Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { admin, ApiError, type AuditEntry, type AuditQuery, type PartnerClient, signOut } from '@/lib/api'
+import { admin, ApiError, type AuditEntry, type AuditQuery, type PartnerClient } from '@/lib/api'
 import { formatDateTime, formatPhone, normalizeMsisdn } from '@/lib/format'
 import { useRequest } from '@/lib/useRequest'
+import { AdminHeader } from '../admin/AdminHeader'
 import cs from '../console.module.css'
 import s from './audit.module.css'
 
@@ -116,23 +117,7 @@ export function AuditPage({ login }: { login: string }) {
 
   return (
     <div className={`${cs.shell} ds-root`}>
-      <header className={cs.top}>
-        <div className={cs.brand}>
-          <span className={`${cs.brandMark} t-d6`} aria-hidden="true">
-            t
-          </span>
-          <span className="t-l1s">Subscriber Insights</span>
-        </div>
-        <div className={cs.topActions}>
-          <a className="t-l2m" href="/">
-            Абонент
-          </a>
-          <span className="t-l2m">{login}</span>
-          <Button variant="secondary" size="sm" onClick={signOut}>
-            Выйти
-          </Button>
-        </div>
-      </header>
+      <AdminHeader login={login} current="/audit" />
 
       <main className={cs.main}>
         <div className={cs.heading}>
@@ -357,8 +342,24 @@ function Actor({ entry, name }: { entry: AuditEntry; name?: string }) {
   )
 }
 
+/**
+ * Итог обращения. Для проверок да/нет (паспорт, ФИО) показываем ответ проверки: запрос прошёл (200),
+ * но номер может и не совпасть — это не «успех». Остальное — по HTTP-статусу.
+ */
 function Outcome({ status, result }: { status: number; result?: string }) {
   const title = result ? `${status} · ${result}` : String(status)
+  if (status >= 200 && status < 300 && result === 'match')
+    return (
+      <Badge variant="default" title={title}>
+        Совпало
+      </Badge>
+    )
+  if (status >= 200 && status < 300 && result === 'no_match')
+    return (
+      <Badge variant="outline" title={title}>
+        Не совпало
+      </Badge>
+    )
   if (status >= 200 && status < 300)
     return (
       <Badge variant="secondary" title={title}>

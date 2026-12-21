@@ -106,9 +106,14 @@ export function Console({ login }: { login: string }) {
         </div>
         <div className={s.topActions}>
           {isAdmin && (
-            <a className="t-l2m" href="/audit">
-              Журнал обращений
-            </a>
+            <>
+              <a className="t-l2m" href="/">
+                Компании
+              </a>
+              <a className="t-l2m" href="/audit">
+                Журнал обращений
+              </a>
+            </>
           )}
           <span className="t-l2m">{login}</span>
           <Button

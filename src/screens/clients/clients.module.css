@@ -1,0 +1,207 @@
+/* Компании-клиенты. Только токены Tcell DS; шапка и поля страницы — из console.module.css. */
+.headingRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--gap-16);
+  flex-wrap: wrap;
+}
+
+.backLink {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-brand-primary);
+  cursor: pointer;
+}
+
+.listCard {
+  gap: var(--gap-16);
+  padding-inline: var(--gap-24);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  min-width: 0;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
+}
+
+.nums {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-4);
+  max-width: 320px;
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--gap-12);
+  white-space: nowrap;
+}
+
+/* ---- Форма ---- */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-20);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-16);
+  padding: var(--gap-24);
+}
+
+.section h2,
+.sectionHead p {
+  margin: 0;
+}
+
+.sectionHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-4);
+}
+
+.nameField {
+  max-width: 480px;
+}
+
+.scopes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--gap-12);
+}
+
+.scope,
+.toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap-12);
+  cursor: pointer;
+}
+
+.scope {
+  padding: var(--gap-16);
+  border: 1px solid var(--stroke-neutral-2);
+  border-radius: var(--radius-lg);
+  transition: border-color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard);
+}
+
+.scope[data-checked] {
+  border-color: var(--stroke-brand-1);
+  background: var(--bg-brand-2);
+}
+
+.scope input,
+.toggle input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--fg-brand-primary);
+  cursor: pointer;
+}
+
+.scopeTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-8);
+}
+
+.error {
+  margin: 0;
+  color: var(--fg-danger);
+}
+
+.rotate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-16);
+  padding-top: var(--gap-16);
+  border-top: 1px solid var(--stroke-neutral-2);
+}
+
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-8);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--gap-8) var(--gap-16);
+  margin: 0;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+/* ---- Данные для входа ---- */
+.creds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-8);
+  margin: 0;
+}
+
+.credRow {
+  display: grid;
+  grid-template-columns: 160px 1fr auto;
+  align-items: center;
+  gap: var(--gap-12);
+  padding: var(--gap-12) var(--gap-16);
+  border-radius: var(--radius-md);
+  background: var(--bg-neutral-2);
+}
+
+.credValue {
+  margin: 0;
+}
+
+.handover {
+  max-height: 360px;
+  margin: 0;
+  padding: var(--gap-16);
+  overflow: auto;
+  border-radius: var(--radius-md);
+  background: var(--bg-neutral-2);
+  font: 400 13px/20px ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 719px) {
+  .credRow {
+    grid-template-columns: 1fr auto;
+  }
+
+  .credRow dt {
+    grid-column: 1 / -1;
+  }
+
+  .rotate {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

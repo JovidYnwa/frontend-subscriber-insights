@@ -210,7 +210,29 @@ export type AuditQuery = {
   limit?: number
 }
 
-export type PartnerClient = { id: number; client_id: string; name: string; enabled: boolean }
+/** Компания-клиент (банк, партнёр): кто вызывает API со своим client_id и секретом. */
+export type PartnerClient = {
+  id: number
+  client_id: string
+  name: string
+  /** Какие проверки разрешены: kyc, identify, verify_passport, sims, location, contacts, credit */
+  scopes: string[]
+  /** Адреса, с которых компании можно обращаться: CIDR, один адрес — /32 или /128 */
+  allowed_ips: string[]
+  enabled: boolean
+  created_by: string
+  created_at: string
+  updated_at: string
+  secret_set_at: string
+}
+
+/** Ответ на создание и смену секрета: секрет показывается один раз и нигде не хранится. */
+export type PartnerClientWithSecret = PartnerClient & { client_secret: string }
+
+export type ScopeInfo = { name: string; description: string }
+
+export type ClientInput = { name: string; scopes: string[]; allowed_ips: string[] }
+export type ClientChanges = Partial<ClientInput> & { enabled?: boolean }
 
 function query(params: Record<string, string | number | undefined>) {
   const q = new URLSearchParams()
@@ -223,6 +245,15 @@ export const admin = {
   me: (signal?: AbortSignal) => authed<{ login: string }>('/admin/me', { signal }),
   clients: (signal?: AbortSignal) => authed<{ clients: PartnerClient[] }>('/admin/clients', { signal }),
   audit: (q: AuditQuery, signal?: AbortSignal) => authed<AuditPage>(`/admin/audit${query(q)}`, { signal }),
+  scopes: (signal?: AbortSignal) => authed<{ scopes: ScopeInfo[] }>('/admin/scopes', { signal }),
+  /** 409 — компания с таким названием уже есть; 400 — текст ошибки в message. */
+  createClient: (input: ClientInput) =>
+    authed<PartnerClientWithSecret>('/admin/clients', { method: 'POST', body: JSON.stringify(input) }),
+  /** Меняет только переданные поля. enabled: false — токены компании перестают работать сразу. */
+  updateClient: (id: number, changes: ClientChanges) =>
+    authed<PartnerClient>(`/admin/clients/${id}`, { method: 'PATCH', body: JSON.stringify(changes) }),
+  /** Новый секрет; старый и все токены компании перестают работать сразу. */
+  rotateSecret: (id: number) => authed<PartnerClientWithSecret>(`/admin/clients/${id}/secret`, { method: 'POST' }),
 }
 
 const sub = (msisdn: string) => `/subscribers/${encodeURIComponent(msisdn)}`

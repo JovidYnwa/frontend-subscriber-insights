@@ -1,4 +1,5 @@
-// Клиент API subscriber-insights. Токены лежат в sessionStorage: закрыли вкладку — сессия закончилась.
+// Клиент API subscriber-insights. Токены лежат в localStorage: вход общий для всех вкладок консоли
+// и живёт до «Выйти» или до истечения refresh-токена; вход и выход в одной вкладке видят остальные.
 // На 401 по защищённому запросу один раз обновляем токен и повторяем запрос; не вышло — выходим.
 
 const BASE = '/api/v1'
@@ -23,7 +24,7 @@ const listeners = new Set<(s: Session | null) => void>()
 
 function readSession(): Session | null {
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(STORAGE_KEY)
     return raw ? (JSON.parse(raw) as Session) : null
   } catch {
     return null
@@ -32,10 +33,17 @@ function readSession(): Session | null {
 
 function setSession(next: Session | null) {
   session = next
-  if (next) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-  else sessionStorage.removeItem(STORAGE_KEY)
+  if (next) localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+  else localStorage.removeItem(STORAGE_KEY)
   listeners.forEach((fn) => fn(next))
 }
+
+// Другая вкладка вошла, вышла или обновила токен — берём её сессию.
+window.addEventListener('storage', (e) => {
+  if (e.key !== STORAGE_KEY && e.key !== null) return
+  session = readSession()
+  listeners.forEach((fn) => fn(session))
+})
 
 export const getSession = () => session
 
@@ -169,6 +177,53 @@ export type Places = {
 
 export type IdentifyInput = { first_name: string; last_name: string; middle_name?: string }
 export type IdentifyResult = { msisdn: string; match: boolean }
+
+// ---- Администрирование (internal/dto/admin в бэкенде) ----
+
+export type ActorKind = 'client' | 'staff' | 'admin'
+
+export type AuditEntry = {
+  id: number
+  at: string
+  actor_kind: ActorKind
+  /** client_id компании или LDAP-логин сотрудника */
+  actor: string
+  action: string
+  msisdn?: string
+  status: number
+  result?: string
+  ip?: string
+  trace_id?: string
+  details?: Record<string, unknown>
+}
+
+export type AuditPage = { entries: AuditEntry[]; next_before_id: number }
+
+/** Фильтры GET /admin/audit. from/to — дата YYYY-MM-DD, to не включается. */
+export type AuditQuery = {
+  actor?: string
+  action?: string
+  msisdn?: string
+  from?: string
+  to?: string
+  before_id?: number
+  limit?: number
+}
+
+export type PartnerClient = { id: number; client_id: string; name: string; enabled: boolean }
+
+function query(params: Record<string, string | number | undefined>) {
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') q.set(k, String(v))
+  return q.size ? `?${q}` : ''
+}
+
+export const admin = {
+  /** 200 — администратор, 403 — нет. */
+  me: (signal?: AbortSignal) => authed<{ login: string }>('/admin/me', { signal }),
+  clients: (signal?: AbortSignal) => authed<{ clients: PartnerClient[] }>('/admin/clients', { signal }),
+  audit: (q: AuditQuery, signal?: AbortSignal) => authed<AuditPage>(`/admin/audit${query(q)}`, { signal }),
+}
 
 const sub = (msisdn: string) => `/subscribers/${encodeURIComponent(msisdn)}`
 

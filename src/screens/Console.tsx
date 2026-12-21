@@ -4,8 +4,9 @@ import { Card } from '@/components/ui/card'
 import { Field, FieldClear, FieldControl, FieldHelp, FieldIcon, FieldLabel, Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { IconMoon, IconSearch, IconSun } from '@/components/ui/tcell-icons'
-import { signOut } from '@/lib/api'
+import { admin, signOut } from '@/lib/api'
 import { formatPhone, normalizeMsisdn } from '@/lib/format'
+import { useRequest } from '@/lib/useRequest'
 import { ContactsTab } from './tabs/ContactsTab'
 import { IdentifyTab } from './tabs/IdentifyTab'
 import { KycTab } from './tabs/KycTab'
@@ -54,6 +55,9 @@ export function Console({ login }: { login: string }) {
   const [query, setQuery] = useState(initial.msisdn ? formatPhone(initial.msisdn) : '')
   const [queryError, setQueryError] = useState(false)
   const [dark, toggleTheme] = useTheme()
+  // Ссылка на журнал — только администраторам: /admin/me отвечает 403 остальным.
+  const adminCheck = useRequest((signal) => admin.me(signal), [])
+  const isAdmin = adminCheck.state.status === 'ok'
 
   useEffect(() => {
     const onPop = () => {
@@ -101,6 +105,11 @@ export function Console({ login }: { login: string }) {
           <span className="t-l1s">Subscriber Insights</span>
         </div>
         <div className={s.topActions}>
+          {isAdmin && (
+            <a className="t-l2m" href="/audit">
+              Журнал обращений
+            </a>
+          )}
           <span className="t-l2m">{login}</span>
           <Button
             variant="ghost"

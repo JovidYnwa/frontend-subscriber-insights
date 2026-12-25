@@ -1,0 +1,14 @@
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-80}:80"
+    networks:
+      - backend
+
+# The network of the subscriber-insights compose project (start the backend first).
+networks:
+  backend:
+    external: true
+    name: subscriber-insights_default
